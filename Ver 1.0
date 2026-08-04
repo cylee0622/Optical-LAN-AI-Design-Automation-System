@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>광랜 부대공사 설계 자동화 v2</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--navy:#0d1b3e;--navy-light:#1a2d5a;--red:#e8002d;--red-light:#ff1a45;--gray-bg:#f4f6fb;--gray-border:#dde3ef;--white:#fff;--text-main:#1a2340;--text-sub:#5a6480;--success:#00b96b;--warning:#f5a623;--info:#1890ff;--purple:#7c3aed;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:var(--gray-bg);color:var(--text-main);display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:220px;background:var(--navy);display:flex;flex-direction:column;flex-shrink:0;}
+.sidebar-logo{padding:20px;border-bottom:1px solid rgba(255,255,255,.1);}
+.sidebar-logo .brand{color:var(--red);font-size:20px;font-weight:900;}
+.sidebar-logo .sub{color:rgba(255,255,255,.4);font-size:10px;margin-top:3px;}
+.sidebar-nav{flex:1;padding:12px 0;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 20px;color:rgba(255,255,255,.65);font-size:13px;cursor:pointer;transition:all .2s;border-left:3px solid transparent;}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff;}
+.nav-item.active{background:rgba(232,0,45,.15);color:#fff;border-left-color:var(--red);}
+.nav-item .icon{font-size:15px;width:20px;text-align:center;}
+.sidebar-footer{padding:14px 20px;border-top:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.3);font-size:10px;}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{background:var(--white);border-bottom:1px solid var(--gray-border);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.topbar-title{font-size:15px;font-weight:700;color:var(--navy);}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.btn{padding:7px 14px;border-radius:6px;border:none;cursor:pointer;font-size:12px;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:5px;}
+.btn-primary{background:var(--navy);color:#fff;}.btn-primary:hover{background:var(--navy-light);}
+.btn-danger{background:var(--red);color:#fff;}.btn-danger:hover{background:var(--red-light);}
+.btn-outline{background:transparent;border:1.5px solid var(--gray-border);color:var(--text-sub);}.btn-outline:hover{border-color:var(--navy);color:var(--navy);}
+.btn-sm{padding:4px 9px;font-size:11px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.content{flex:1;overflow-y:auto;padding:20px 24px;}
+.page{display:none;}.page.active{display:block;}
+.section-card{background:var(--white);border-radius:10px;padding:20px;border:1px solid var(--gray-border);margin-bottom:16px;}
+.section-title{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--gray-bg);display:flex;align-items:center;gap:8px;}
+.section-title::before{content:'';width:4px;height:16px;background:var(--red);border-radius:2px;display:inline-block;}
+.card{background:var(--white);border-radius:10px;padding:16px;border:1px solid var(--gray-border);}
+.card-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+.card-title .dot{width:7px;height:7px;border-radius:50%;background:var(--red);}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.stat-card{background:var(--white);border-radius:10px;padding:16px;border:1px solid var(--gray-border);}
+.stat-card .label{font-size:11px;color:var(--text-sub);margin-bottom:5px;}
+.stat-card .value{font-size:24px;font-weight:800;color:var(--navy);}
+.stat-card .unit{font-size:11px;color:var(--text-sub);margin-left:2px;}
+.stat-card .change{font-size:11px;margin-top:4px;color:var(--success);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.full{grid-column:1/-1;}
+.form-label{font-size:11px;font-weight:600;color:var(--text-sub);text-transform:uppercase;letter-spacing:.4px;}
+.form-control{padding:8px 11px;border:1.5px solid var(--gray-border);border-radius:7px;font-size:13px;color:var(--text-main);background:var(--white);transition:border-color .2s;width:100%;}
+.form-control:focus{outline:none;border-color:var(--navy);}
+.form-control.fc-error{border-color:var(--red);}
+.form-control.fc-warn{border-color:var(--warning);}
+.form-control.fc-ok{border-color:var(--success);}
+select.form-control{cursor:pointer;}
+.field-hint{font-size:11px;margin-top:2px;}
+.field-hint.fh-error{color:var(--red);}
+.field-hint.fh-warn{color:var(--warning);}
+.field-hint.fh-ok{color:var(--success);}
+.bcode-wrap{position:relative;}
+.bcode-counter{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--text-sub);pointer-events:none;}
+.design-steps{display:flex;gap:0;margin:16px 0;}
+.step-item{flex:1;text-align:center;position:relative;}
+.step-item:not(:last-child)::after{content:'';position:absolute;top:16px;right:-50%;width:100%;height:2px;background:var(--gray-border);z-index:0;}
+.step-item.done:not(:last-child)::after{background:var(--success);}
+.step-item.active:not(:last-child)::after{background:linear-gradient(to right,var(--success),var(--gray-border));}
+.step-circle{width:32px;height:32px;border-radius:50%;background:var(--gray-border);color:var(--text-sub);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin:0 auto 6px;position:relative;z-index:1;transition:all .3s;}
+.step-item.done .step-circle{background:var(--success);color:#fff;}
+.step-item.active .step-circle{background:var(--navy);color:#fff;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(13,27,62,.4)}50%{box-shadow:0 0 0 8px rgba(13,27,62,0)}}
+.step-label{font-size:10px;color:var(--text-sub);}
+.step-item.done .step-label,.step-item.active .step-label{color:var(--navy);font-weight:600;}
+.progress-bar{height:5px;background:var(--gray-border);border-radius:3px;overflow:hidden;margin-top:6px;}
+.progress-fill{height:100%;background:linear-gradient(to right,var(--navy),var(--red));border-radius:3px;transition:width .5s ease;}
+.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px;}
+.result-item{background:var(--gray-bg);border-radius:8px;padding:12px;text-align:center;border:1px solid var(--gray-border);}
+.result-item .r-label{font-size:10px;color:var(--text-sub);margin-bottom:4px;}
+.result-item .r-value{font-size:22px;font-weight:800;color:var(--navy);}
+.result-item .r-unit{font-size:11px;color:var(--text-sub);}
+.history-table{width:100%;border-collapse:collapse;font-size:12px;}
+.history-table th{background:var(--gray-bg);padding:8px 11px;text-align:left;font-weight:600;color:var(--text-sub);border-bottom:2px solid var(--gray-border);}
+.history-table td{padding:8px 11px;border-bottom:1px solid var(--gray-border);}
+.history-table tr:hover td{background:#f8f9ff;}
+.fdf-table{width:100%;border-collapse:collapse;font-size:11px;}
+.fdf-table th{background:var(--navy);color:#fff;padding:7px 9px;text-align:center;}
+.fdf-table td{padding:6px 9px;border:1px solid var(--gray-border);text-align:center;}
+.fdf-table tr:nth-child(even) td{background:var(--gray-bg);}
+.port-skt{background:#fff0f3!important;color:var(--red);font-weight:600;}
+.port-kt{background:#e6f4ff!important;color:var(--info);font-weight:600;}
+.port-lgu{background:#f0fff4!important;color:var(--success);font-weight:600;}
+.vert-table{width:100%;border-collapse:collapse;font-size:11px;}
+.vert-table th{background:var(--navy-light);color:#fff;padding:7px 9px;text-align:center;}
+.vert-table td{padding:6px 9px;border:1px solid var(--gray-border);text-align:center;}
+.vert-table tr:nth-child(even) td{background:var(--gray-bg);}
+.badge{display:inline-block;padding:2px 7px;border-radius:12px;font-size:10px;font-weight:600;}
+.badge-success{background:#e6f9f0;color:var(--success);}
+.badge-warning{background:#fff8e6;color:var(--warning);}
+.badge-error{background:#fff0f3;color:var(--red);}
+.badge-info{background:#e6f4ff;color:var(--info);}
+.badge-navy{background:#e8ecf5;color:var(--navy);}
+.alert{padding:9px 13px;border-radius:8px;font-size:12px;margin-bottom:9px;display:flex;align-items:flex-start;gap:8px;}
+.alert-success{background:#e6f9f0;border:1px solid #b3efd4;color:#00804a;}
+.alert-warning{background:#fff8e6;border:1px solid #ffd980;color:#b37400;}
+.alert-error{background:#fff0f3;border:1px solid #ffb3c1;color:#cc0022;}
+.alert-info{background:#e6f4ff;border:1px solid #91caff;color:#0050b3;}
+.tab-bar{display:flex;border-bottom:2px solid var(--gray-border);margin-bottom:14px;flex-wrap:wrap;}
+.tab-btn{padding:8px 15px;font-size:12px;font-weight:600;color:var(--text-sub);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;background:none;border-top:none;border-left:none;border-right:none;}
+.tab-btn.active{color:var(--navy);border-bottom-color:var(--navy);}
+.tab-content{display:none;}.tab-content.active{display:block;}
+.rn-diagram{background:var(--gray-bg);border-radius:8px;padding:14px;font-size:12px;}
+.rn-level{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+.rn-box{background:var(--white);border:2px solid var(--navy);border-radius:6px;padding:5px 11px;font-weight:700;font-size:11px;color:var(--navy);white-space:nowrap;}
+.rn-box.olt{border-color:var(--red);color:var(--red);}
+.rn-box.master{border-color:var(--purple);color:var(--purple);}
+.rn-box.slave{border-color:var(--info);color:var(--info);}
+.rn-box.ont{border-color:var(--success);color:var(--success);}
+.rn-arrow{color:var(--text-sub);font-size:15px;}
+.rn-info{color:var(--text-sub);font-size:10px;}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.chart-container{position:relative;height:190px;}
+.chart-container-lg{position:relative;height:240px;}
+.validation-card{border-radius:8px;padding:10px 14px;margin-bottom:7px;border-left:4px solid;}
+.validation-card.error{background:#fff0f3;border-color:var(--red);}
+.validation-card.warning{background:#fff8e6;border-color:var(--warning);}
+.validation-card.info{background:#e6f4ff;border-color:var(--info);}
+.validation-card .v-code{font-size:10px;font-weight:700;margin-bottom:2px;}
+.validation-card .v-msg{font-size:12px;font-weight:600;}
+.validation-card .v-fix{font-size:11px;color:var(--text-sub);margin-top:2px;}
+.loss-banner{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
+.loss-banner-item{background:var(--white);border-radius:8px;padding:12px;text-align:center;border:1px solid var(--gray-border);}
+.loss-banner-item .lb-label{font-size:10px;color:var(--text-sub);margin-bottom:3px;}
+.loss-banner-item .lb-value{font-size:20px;font-weight:800;}
+.loss-banner-item .lb-unit{font-size:10px;color:var(--text-sub);}
+.loss-banner-item.ok .lb-value{color:var(--success);}
+.loss-banner-item.warn .lb-value{color:var(--warning);}
+.loss-banner-item.danger .lb-value{color:var(--red);}
+.equip-row{display:flex;align-items:center;gap:7px;margin-bottom:7px;padding:7px;background:var(--gray-bg);border-radius:6px;}
+.equip-row select,.equip-row input{flex:1;padding:6px 9px;border:1.5px solid var(--gray-border);border-radius:6px;font-size:12px;background:var(--white);}
+.loss-badge{min-width:72px;text-align:center;padding:3px 7px;border-radius:12px;font-size:11px;font-weight:700;}
+.loss-ok{background:#e6f9f0;color:var(--success);}
+.loss-warn{background:#fff8e6;color:var(--warning);}
+.loss-danger{background:#fff0f3;color:var(--red);}
+.rn-section-header{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;border-radius:8px;margin-bottom:7px;}
+.rn-section-header.master{background:rgba(124,58,237,.07);border:1px solid rgba(124,58,237,.2);}
+.rn-section-header.slave{background:rgba(24,144,255,.07);border:1px solid rgba(24,144,255,.2);}
+.rn-section-header.equip{background:rgba(0,185,107,.07);border:1px solid rgba(0,185,107,.2);}
+.rn-section-title{font-size:13px;font-weight:700;}
+.rn-section-title.master{color:var(--purple);}
+.rn-section-title.slave{color:var(--info);}
+.rn-section-title.equip{color:var(--success);}
+.cum-loss-panel{background:var(--white);border-radius:8px;padding:12px;border:2px solid var(--gray-border);margin-top:10px;}
+.cum-loss-panel.ok{border-color:var(--success);}
+.cum-loss-panel.danger{border-color:var(--red);}
+.cum-loss-title{font-size:12px;font-weight:700;margin-bottom:6px;}
+.cum-loss-value{font-size:26px;font-weight:900;}
+.cum-loss-value.ok{color:var(--success);}
+.cum-loss-value.danger{color:var(--red);}
+.heatmap-grid{display:grid;gap:4px;margin-top:7px;}
+.heatmap-cell{border-radius:4px;padding:5px;text-align:center;font-size:10px;font-weight:700;}
+.hm-low{background:#e6f9f0;color:#00804a;}
+.hm-mid{background:#fff8e6;color:#b37400;}
+.hm-high{background:#fff0e6;color:#cc5500;}
+.hm-danger{background:#fff0f3;color:#cc0022;}
+.margin-display{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;margin-top:8px;}
+.margin-display.ok{background:#e6f9f0;border:1px solid #b3efd4;}
+.margin-display.warn{background:#fff8e6;border:1px solid #ffd980;}
+.margin-display.danger{background:#fff0f3;border:1px solid #ffb3c1;}
+.margin-val{font-size:22px;font-weight:900;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9000;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal-box{background:var(--white);border-radius:12px;width:660px;max-height:85vh;overflow-y:auto;padding:24px;}
+.pdf-preview-page{background:#f9f9f9;border:1px solid var(--gray-border);border-radius:6px;padding:16px;margin-bottom:10px;}
+.pdf-page-title{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid var(--gray-border);}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--gray-border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- PDF Modal -->
+<div class="modal-overlay" id="pdfModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:700;color:var(--navy)">PDF 설계문서 미리보기</div>
+      <button class="btn btn-outline btn-sm" onclick="closePdfModal()">X 닫기</button>
+    </div>
+    <div id="pdfPreviewContent"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+      <button class="btn btn-outline" onclick="closePdfModal()">취소</button>
+      <button class="btn btn-danger" onclick="downloadPDF()">PDF 다운로드</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">SKB</div>
+    <div class="sub">광랜 부대공사 설계 자동화 v2</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="icon">&#128202;</span>대시보드</div>
+    <div class="nav-item" onclick="showPage('input')" id="nav-input"><span class="icon">&#128221;</span>사업정보 입력</div>
+    <div class="nav-item" onclick="showPage('design')" id="nav-design"><span class="icon">&#129302;</span>AI 자동설계</div>
+    <div class="nav-item" onclick="showPage('investment')" id="nav-investment"><span class="icon">&#128176;</span>투자비 분석</div>
+    <div class="nav-item" onclick="showPage('loss')" id="nav-loss"><span class="icon">&#128225;</span>광손실 분석</div>
+    <div class="nav-item" onclick="showPage('history')" id="nav-history"><span class="icon">&#128203;</span>설계이력</div>
+    <div class="nav-item" onclick="showPage('settings')" id="nav-settings"><span class="icon">&#9881;</span>설정</div>
+  </nav>
+  <div class="sidebar-footer">v2.0.0 · SKB 광랜사업팀 · 2026</div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="pageTitle">대시보드</div>
+    <div class="topbar-right">
+      <button class="btn btn-outline" onclick="showPage('input')">+ 새 설계</button>
+      <button class="btn btn-danger" id="pdfBtn" style="display:none" onclick="openPdfModal()">PDF 출력</button>
+    </div>
+  </div>
+  <div class="content">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="label">총 설계 건수</div><div class="value" id="st-total">0<span class="unit">건</span></div><div class="change" id="st-total-sub">이번 달 0건</div></div>
+    <div class="stat-card"><div class="label">총 세대수</div><div class="value" id="st-units">0<span class="unit">세대</span></div><div class="change" id="st-units-sub">평균 0세대/건</div></div>
+    <div class="stat-card"><div class="label">총 투자비</div><div class="value" id="st-invest">0<span class="unit">백만</span></div><div class="change" id="st-invest-sub">세대당 평균 0원</div></div>
+    <div class="stat-card"><div class="label">평균 가입률</div><div class="value" id="st-rate">80<span class="unit">%</span></div><div class="change">목표 대비 달성률</div></div>
+  </div>
+  <div class="charts-row">
+    <div class="card"><div class="card-title"><span class="dot"></span>투자비 구성 비율</div><div class="chart-container"><canvas id="dashDonut"></canvas></div></div>
+    <div class="card"><div class="card-title"><span class="dot"></span>월별 설계 건수</div><div class="chart-container"><canvas id="dashBar"></canvas></div></div>
+  </div>
+  <div class="card"><div class="card-title"><span class="dot"></span>최근 설계이력</div>
+    <table class="history-table"><thead><tr><th>설계일</th><th>사업명</th><th>사업유형</th><th>지역</th><th>세대수</th><th>투자비</th><th>상태</th></tr></thead>
+    <tbody id="dashHistBody"><tr><td colspan="7" style="text-align:center;color:var(--text-sub);padding:18px">설계 이력이 없습니다.</td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- INPUT -->
+<div class="page" id="page-input">
+  <div class="section-card">
+    <div class="section-title">기본 사업 정보</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label class="form-label">건물코드 *</label>
+        <div class="bcode-wrap">
+          <input type="text" class="form-control" id="buildingCode" maxlength="20" placeholder="15자리 건물코드 입력" oninput="validateBuildingCode()">
+          <span class="bcode-counter" id="bcodeCounter">0/15</span>
+        </div>
+        <div class="field-hint" id="bcodeHint"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">사업유형 *</label>
+        <select class="form-control" id="projectType" onchange="onProjectTypeChange()">
+          <option value="신축">신축</option><option value="미진입">미진입</option>
+          <option value="광랜V고도화">광랜V고도화</option><option value="민원대응(2P)">민원대응(2P)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">건물명</label>
+        <input type="text" class="form-control" id="buildingName" placeholder="예: 과천 포레하임아파트">
+      </div>
+      <div class="form-group">
+        <label class="form-label">지역</label>
+        <select class="form-control" id="region">
+          <option value="수남">수남</option><option value="수북">수북</option><option value="중부">중부</option>
+          <option value="서부">서부</option><option value="대구">대구</option><option value="부산">부산</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">진입 매체</label>
+        <select class="form-control" id="mediaType">
+          <option value="광랜E">광랜E</option><option value="FTTH" selected>FTTH</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">건물유형</label>
+        <select class="form-control" id="buildingType" onchange="onBuildingTypeChange()">
+          <option value="아파트">아파트</option><option value="주상복합오피스텔">주상복합오피스텔</option>
+          <option value="상가">상가</option><option value="지식산업센터">지식산업센터</option>
+          <option value="도시형생활주택">도시형 생활주택</option><option value="오피스텔">오피스텔</option>
+          <option value="빌라">빌라</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">공동구축 방식</label>
+        <select class="form-control" id="jointType">
+          <option value="단독">단독</option><option value="2사 공동구축">2사 공동구축</option>
+          <option value="3사 공동구축" selected>3사 공동구축</option><option value="4사 공동구축">4사 공동구축</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">동수</label>
+        <input type="number" class="form-control" id="dongCount" value="5" min="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">세대수 (총)</label>
+        <input type="number" class="form-control" id="unitCount" value="500" min="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">층수</label>
+        <input type="number" class="form-control" id="floorCount" value="20" min="1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">가입률 (%)</label>
+        <input type="number" class="form-control" id="subRate" value="80" min="1" max="100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">MDF실 위치</label>
+        <select class="form-control" id="oltLocation">
+          <option value="MDF실">MDF실</option><option value="TPS실">TPS실</option><option value="옥상">옥상</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">시공사</label>
+        <select class="form-control" id="contractor">
+          <option value="">선택</option>
+          <option>유지텔레컴</option><option>동보텔레콤</option><option>지엔티</option>
+          <option>하나넷(강북)</option><option>한라인프라코어</option><option>콤시스</option>
+          <option>스크린정보통신</option><option>이지전기통신</option><option>노드링크</option>
+          <option>투위즈넷</option><option>아이티밸리</option><option>아이티지</option>
+          <option>명인정보통신</option><option>하나넷(광주)</option><option>서경</option>
+          <option>원우</option><option>에스에이치텔레콤</option><option>서전텔콤</option>
+          <option>신성아이시티</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="rn-section-header master">
+        <div class="rn-section-title master">Master RN 구성</div>
+        <button class="btn btn-sm" style="background:rgba(124,58,237,.1);color:var(--purple);border:1px solid rgba(124,58,237,.3)" onclick="addMasterRNRow()">+ Master RN 추가</button>
+      </div>
+      <div id="masterRNRows"></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="rn-section-header slave">
+        <div class="rn-section-title slave">Slave RN 구성</div>
+        <button class="btn btn-sm" style="background:rgba(24,144,255,.1);color:var(--info);border:1px solid rgba(24,144,255,.3)" onclick="addSlaveRNRow()">+ Slave RN 추가</button>
+      </div>
+      <div id="slaveRNRows"></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="rn-section-header equip">
+        <div class="rn-section-title equip">장비 목록</div>
+        <button class="btn btn-sm" style="background:rgba(0,185,107,.1);color:var(--success);border:1px solid rgba(0,185,107,.3)" onclick="addEquipRow()">+ 장비 추가</button>
+      </div>
+      <div id="equipRows"></div>
+    </div>
+    <div class="cum-loss-panel" id="cumLossPanel">
+      <div class="cum-loss-title">실시간 누적 광손실 예측</div>
+      <div style="display:flex;align-items:baseline;gap:8px">
+        <div class="cum-loss-value ok" id="cumLossValue">-</div>
+        <div style="font-size:13px;color:var(--text-sub)">dB</div>
+        <div id="cumLossStatus" style="font-size:12px;margin-left:8px"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text-sub);margin-top:3px" id="cumLossBreakdown"></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:9px">
+      <button class="btn btn-danger" onclick="saveAndDesign()">AI 설계 시작</button>
+      <button class="btn btn-primary" onclick="showPage('design')">설계 페이지로 이동</button>
+      <button class="btn btn-outline" onclick="resetForm()">초기화</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI DESIGN -->
+<div class="page" id="page-design">
+  <div class="section-card">
+    <div class="section-title">AI 자동설계 진행</div>
+    <div class="design-steps">
+      <div class="step-item" id="dstep0"><div class="step-circle">1</div><div class="step-label" id="dstep0-lbl">데이터 수집</div></div>
+      <div class="step-item" id="dstep1"><div class="step-circle">2</div><div class="step-label" id="dstep1-lbl">장비 산출</div></div>
+      <div class="step-item" id="dstep2"><div class="step-circle">3</div><div class="step-label" id="dstep2-lbl">RN 구성</div></div>
+      <div class="step-item" id="dstep3"><div class="step-circle">4</div><div class="step-label" id="dstep3-lbl">투자비 계산</div></div>
+      <div class="step-item" id="dstep4"><div class="step-circle">5</div><div class="step-label" id="dstep4-lbl">설계 완료</div></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="designProgress" style="width:0%"></div></div>
+    <div style="margin-top:5px;font-size:11px;color:var(--text-sub)" id="designStatusText">설계 대기 중</div>
+    <div style="margin-top:12px;display:flex;gap:9px">
+      <button class="btn btn-danger" id="startDesignBtn" onclick="startDesign()">AI 설계 시작</button>
+      <button class="btn btn-outline" onclick="showPage('input')">입력으로 돌아가기</button>
+    </div>
+  </div>
+  <div id="validationSection" style="display:none">
+    <div class="section-card">
+      <div class="section-title">유효성 검증 결과</div>
+      <div id="validationResults"></div>
+    </div>
+  </div>
+  <div id="designResults" style="display:none">
+    <div class="section-card">
+      <div class="section-title">장비 수량 산출 결과 <span id="projectTypeBadge" class="badge badge-navy" style="margin-left:8px"></span></div>
+      <div class="result-grid">
+        <div class="result-item"><div class="r-label">ONU (ONT)</div><div class="r-value" id="res-onu">-</div><div class="r-unit">대</div></div>
+        <div class="result-item"><div class="r-label">OLT</div><div class="r-value" id="res-olt">-</div><div class="r-unit">대</div></div>
+        <div class="result-item"><div class="r-label">FDF</div><div class="r-value" id="res-fdf">-</div><div class="r-unit">면</div></div>
+        <div class="result-item"><div class="r-label">총 RN 수량</div><div class="r-value" id="res-rn">-</div><div class="r-unit">개</div></div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">설계 도면</div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchDTab('rn',this)">RN 구성도</button>
+        <button class="tab-btn" onclick="switchDTab('vert',this)">동수직계</button>
+        <button class="tab-btn" onclick="switchDTab('fdf',this)">FDF 선번장</button>
+      </div>
+      <div class="tab-content active" id="dtab-rn"><div class="rn-diagram" id="rnDiagramContent"></div></div>
+      <div class="tab-content" id="dtab-vert"><div id="vertDiagramContent"></div></div>
+      <div class="tab-content" id="dtab-fdf"><div id="fdfTableContent"></div></div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">AI 설계 의견</div>
+      <div id="designOpinion"></div>
+    </div>
+  </div>
+</div>
+
+<!-- INVESTMENT -->
+<div class="page" id="page-investment">
+  <div class="section-card">
+    <div class="section-title">투자비 분석</div>
+    <div id="noInvestData" class="alert alert-info">AI 설계를 먼저 실행하면 투자비 분석 결과가 표시됩니다.</div>
+    <div id="investContent" style="display:none">
+      <div class="charts-row">
+        <div class="card"><div class="card-title"><span class="dot"></span>투자비 구성 (도넛)</div><div class="chart-container"><canvas id="investDonut"></canvas></div></div>
+        <div class="card"><div class="card-title"><span class="dot"></span>항목별 투자비 (바)</div><div class="chart-container"><canvas id="investBar"></canvas></div></div>
+      </div>
+      <div class="card"><div class="card-title"><span class="dot"></span>투자비 상세 내역</div>
+        <table class="history-table" id="investDetailTable"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOSS ANALYSIS -->
+<div class="page" id="page-loss">
+  <div id="noLossData" class="alert alert-info">AI 설계를 먼저 실행하면 광손실 분석 결과가 표시됩니다.</div>
+  <div id="lossContent" style="display:none">
+    <div class="loss-banner" id="lossBanner"></div>
+    <div class="charts-row">
+      <div class="card"><div class="card-title"><span class="dot"></span>계층별 누적 광손실 (Waterfall)</div><div class="chart-container-lg"><canvas id="waterfallChart"></canvas></div></div>
+      <div class="card"><div class="card-title"><span class="dot"></span>총 누적 손실 게이지</div><div class="chart-container-lg"><canvas id="gaugeChart"></canvas></div></div>
+    </div>
+    <div class="charts-row">
+      <div class="card"><div class="card-title"><span class="dot"></span>RN 손실 분포 히트맵</div><div id="lossHeatmap"></div></div>
+      <div class="card"><div class="card-title"><span class="dot"></span>분기비별 손실 비교</div><div class="chart-container"><canvas id="lossCompBar"></canvas></div></div>
+    </div>
+    <div class="card"><div class="card-title"><span class="dot"></span>RN별 광손실 상세 테이블</div>
+      <table class="history-table" id="lossDetailTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="page" id="page-history">
+  <div class="section-card">
+    <div class="section-title">설계 이력</div>
+    <table class="history-table">
+      <thead><tr><th>No</th><th>설계일</th><th>사업명</th><th>사업유형</th><th>지역</th><th>동수</th><th>세대수</th><th>투자비</th><th>상태</th></tr></thead>
+      <tbody id="historyBody"><tr><td colspan="9" style="text-align:center;color:var(--text-sub);padding:18px">설계 이력이 없습니다.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="section-card">
+    <div class="section-title">광손실 설정</div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">최대 허용 광손실 (dB)</label><input type="number" class="form-control" id="cfg-maxLoss" value="-24" onchange="validateLossSettings()"></div>
+      <div class="form-group"><label class="form-label">광손실 경고 기준 (dB)</label><input type="number" class="form-control" id="cfg-warnLoss" value="-24" onchange="validateLossSettings()"></div>
+      <div class="form-group"><label class="form-label">안전 마진 최소 권장값 (dB)</label><input type="number" class="form-control" id="cfg-marginMin" value="3" onchange="validateLossSettings()"></div>
+      <div class="form-group"><label class="form-label">세대당 투자비 상한 (원)</label><input type="number" class="form-control" id="cfg-maxInvest" value="150000"></div>
+    </div>
+    <div id="lossSettingValidation" style="margin-top:10px"></div>
+    <div id="lossMarginDisplay" style="margin-top:6px"></div>
+    <div style="margin-top:14px"><button class="btn btn-primary" onclick="saveSettings()">설정 저장</button></div>
+  </div>
+  <div class="section-card">
+    <div class="section-title">시스템 정보</div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">기본 가입률 (%)</label><input type="number" class="form-control" id="cfg-subRate" value="80"></div>
+      <div class="form-group"><label class="form-label">케이블 단가 (원/m)</label><input type="number" class="form-control" id="cfg-cableUnit" value="3500"></div>
+    </div>
+  </div>
+</div>
+
+  </div>
+</div>
+
+<script>
+var $id=function(id){return document.getElementById(id);};
+var $val=function(id){var e=$id(id);return e?e.value:'';};
+var $int=function(id){var v=parseInt($val(id));return isNaN(v)?0:v;};
+var $text=function(id,t){var e=$id(id);if(e)e.textContent=t;};
+var $html=function(id,h){var e=$id(id);if(e)e.innerHTML=h;};
+var $show=function(id){var e=$id(id);if(e)e.style.display='';};
+var $hide=function(id){var e=$id(id);if(e)e.style.display='none';};
+var $dis=function(id,v){var e=$id(id);if(e)e.disabled=v;};
+
+var PROJECT_RULES={
+  '신축':        {ontRate:1.00,workRatio:1.00,otherRatio:0.08,cableMargin:1.10,stepLabels:['현장조사','장비산출','RN구성','투자비계산','설계완료'],color:'#0d1b3e'},
+  '미진입':      {ontRate:0.85,workRatio:0.90,otherRatio:0.09,cableMargin:1.15,stepLabels:['기존망분석','장비산출','RN재구성','투자비계산','설계완료'],color:'#1890ff'},
+  '광랜V고도화': {ontRate:0.70,workRatio:0.75,otherRatio:0.10,cableMargin:1.20,stepLabels:['기존망분석','교체장비산출','RN재구성','투자비계산','설계완료'],color:'#7c3aed'},
+  '민원대응(2P)':{ontRate:0.05,workRatio:0.30,otherRatio:0.12,cableMargin:1.05,stepLabels:['민원분석','최소장비산출','단순RN구성','투자비계산','설계완료'],color:'#f5a623'}
+};
+var BUILDING_RULES={
+  '아파트':         {tpsInterval:4, lineMulti:1.0,cableMulti:1.0, maxInvestPerUnit:150000},
+  '주상복합오피스텔':{tpsInterval:6, lineMulti:1.2,cableMulti:1.3, maxInvestPerUnit:180000},
+  '상가':           {tpsInterval:2, lineMulti:0.8,cableMulti:0.9, maxInvestPerUnit:120000},
+  '지식산업센터':   {tpsInterval:3, lineMulti:1.1,cableMulti:1.1, maxInvestPerUnit:160000},
+  '도시형생활주택': {tpsInterval:3, lineMulti:0.9,cableMulti:0.95,maxInvestPerUnit:130000},
+  '오피스텔':       {tpsInterval:5, lineMulti:1.1,cableMulti:1.2, maxInvestPerUnit:170000},
+  '빌라':           {tpsInterval:2, lineMulti:0.7,cableMulti:0.8, maxInvestPerUnit:100000}
+};
+var SPLITTER_LOSS={'1:2':3.5,'1:4':6.5,'1:8':10.5,'1:16':13.5,'1:32':15.5,'2:2':3.5,'2:4':6.5,'2:8':10.5,'2:16':13.5,'2:32':15.5};
+var RN_OPTIONS=['1:2','1:4','1:8','1:16','1:32','2:2','2:4','2:8','2:16','2:32'];
+var EQUIP_OPTIONS=['ONU','OLT','VOIP','Master RN','Slave RN'];
+
+var designData=null,historyList=[],charts={};
+var masterRNRows=[],slaveRNRows=[],equipRows=[];
+var settings={maxLoss:24,warnLoss:24,marginMin:3,maxInvest:150000,cableUnit:3500};
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  var pg=$id('page-'+id);if(pg)pg.classList.add('active');
+  var nv=$id('nav-'+id);if(nv)nv.classList.add('active');
+  var titles={dashboard:'대시보드',input:'사업정보 입력',design:'AI 자동설계',investment:'투자비 분석',loss:'광손실 분석',history:'설계이력',settings:'설정'};
+  $text('pageTitle',titles[id]||id);
+  if(id==='dashboard')renderDashboard();
+  if(id==='loss')renderLossDashboard();
+}
+
+function switchDTab(tabId,btn){
+  ['rn','vert','fdf'].forEach(function(t){var c=$id('dtab-'+t);if(c)c.classList.remove('active');});
+  var ac=$id('dtab-'+tabId);if(ac)ac.classList.add('active');
+  document.querySelectorAll('#page-design .tab-btn').forEach(function(b){b.classList.remove('active');});
+  if(btn&&btn.classList)btn.classList.add('active');
+}
+
+function validateBuildingCode(){
+  var el=$id('buildingCode');if(!el)return;
+  var len=el.value.length;
+  var counter=$id('bcodeCounter'),hint=$id('bcodeHint');
+  if(counter)counter.textContent=len+'/15';
+  el.classList.remove('fc-error','fc-warn','fc-ok');
+  if(hint){hint.className='field-hint';hint.textContent='';}
+  if(len===0)return;
+  if(len<15){el.classList.add('fc-error');if(hint){hint.classList.add('fh-error');hint.textContent='X '+len+'/15자리 ('+( 15-len)+'자리 부족)';}}
+  else if(len>15){el.classList.add('fc-warn');if(hint){hint.classList.add('fh-warn');hint.textContent='X '+len+'/15자리 ('+(len-15)+'자리 초과)';}}
+  else{el.classList.add('fc-ok');if(hint){hint.classList.add('fh-ok');hint.textContent='O 15/15자리';}}
+}
+
+function onProjectTypeChange(){
+  var rule=PROJECT_RULES[$val('projectType')]||PROJECT_RULES['신축'];
+  rule.stepLabels.forEach(function(lbl,i){$text('dstep'+i+'-lbl',lbl);});
+}
+function onBuildingTypeChange(){calcCumulativeLoss();}
+
+function getLossBadgeClass(loss){
+  if(loss<=8)return 'loss-ok';
+  if(loss<=12)return 'loss-warn';
+  return 'loss-danger';
+}
+
+function addMasterRNRow(ratio,count){
+  ratio=ratio||'1:16';count=count||1;
+  masterRNRows.push({id:'mrn_'+Date.now()+'_'+masterRNRows.length,ratio:ratio,count:count});
+  renderMasterRNRows();
+}
+function removeMasterRNRow(id){
+  if(masterRNRows.length<=1){alert('최소 1개의 Master RN이 필요합니다.');return;}
+  masterRNRows=masterRNRows.filter(function(r){return r.id!==id;});
+  renderMasterRNRows();
+}
+function renderMasterRNRows(){
+  var cont=$id('masterRNRows');if(!cont)return;
+  var html='';
+  masterRNRows.forEach(function(r){
+    var opts=RN_OPTIONS.map(function(o){return '<option value="'+o+'"'+(o===r.ratio?' selected':'')+'>'+o+'</option>';}).join('');
+    var lossVal=(SPLITTER_LOSS[r.ratio]||0).toFixed(1);
+    var lossClass=getLossBadgeClass(SPLITTER_LOSS[r.ratio]||0);
+    html+='<div class="equip-row">'
+      +'<span style="font-size:11px;color:var(--purple);font-weight:700;min-width:68px">Master RN</span>'
+      +'<select onchange="updateMasterRN(\''+r.id+'\',\'ratio\',this.value)">'+opts+'</select>'
+      +'<input type="number" min="1" value="'+r.count+'" style="max-width:70px" onchange="updateMasterRN(\''+r.id+'\',\'count\',this.value)" placeholder="개수">'
+      +'<span class="loss-badge '+lossClass+'">'+lossVal+' dB</span>'
+      +'<button class="btn btn-sm btn-outline" onclick="removeMasterRNRow(\''+r.id+'\')">X</button>'
+      +'</div>';
+  });
+  cont.innerHTML=html;
+  calcCumulativeLoss();
+}
+function updateMasterRN(id,field,val){
+  var r=masterRNRows.find(function(x){return x.id===id;});if(!r)return;
+  if(field==='ratio')r.ratio=val;else r.count=parseInt(val)||1;
+  renderMasterRNRows();
+}
+
+function addSlaveRNRow(ratio,count){
+  ratio=ratio||'1:8';count=count||1;
+  slaveRNRows.push({id:'srn_'+Date.now()+'_'+slaveRNRows.length,ratio:ratio,count:count});
+  renderSlaveRNRows();
+}
+function removeSlaveRNRow(id){
+  if(slaveRNRows.length<=1){alert('최소 1개의 Slave RN이 필요합니다.');return;}
+  slaveRNRows=slaveRNRows.filter(function(r){return r.id!==id;});
+  renderSlaveRNRows();
+}
+function renderSlaveRNRows(){
+  var cont=$id('slaveRNRows');if(!cont)return;
+  var html='';
+  slaveRNRows.forEach(function(r){
+    var opts=RN_OPTIONS.map(function(o){return '<option value="'+o+'"'+(o===r.ratio?' selected':'')+'>'+o+'</option>';}).join('');
+    var lossVal=(SPLITTER_LOSS[r.ratio]||0).toFixed(1);
+    var lossClass=getLossBadgeClass(SPLITTER_LOSS[r.ratio]||0);
+    html+='<div class="equip-row">'
+      +'<span style="font-size:11px;color:var(--info);font-weight:700;min-width:68px">Slave RN</span>'
+      +'<select onchange="updateSlaveRN(\''+r.id+'\',\'ratio\',this.value)">'+opts+'</select>'
+      +'<input type="number" min="1" value="'+r.count+'" style="max-width:70px" onchange="updateSlaveRN(\''+r.id+'\',\'count\',this.value)" placeholder="개수">'
+      +'<span class="loss-badge '+lossClass+'">'+lossVal+' dB</span>'
+      +'<button class="btn btn-sm btn-outline" onclick="removeSlaveRNRow(\''+r.id+'\')">X</button>'
+      +'</div>';
+  });
+  cont.innerHTML=html;
+  calcCumulativeLoss();
+}
+function updateSlaveRN(id,field,val){
+  var r=slaveRNRows.find(function(x){return x.id===id;});if(!r)return;
+  if(field==='ratio')r.ratio=val;else r.count=parseInt(val)||1;
+  renderSlaveRNRows();
+}
+
+function addEquipRow(type,count){
+  type=type||'ONU';count=count||1;
+  equipRows.push({id:'eq_'+Date.now()+'_'+equipRows.length,type:type,count:count});
+  renderEquipRows();
+}
+function removeEquipRow(id){
+  if(equipRows.length<=1){alert('최소 1개의 장비가 필요합니다.');return;}
+  equipRows=equipRows.filter(function(r){return r.id!==id;});
+  renderEquipRows();
+}
+function renderEquipRows(){
+  var cont=$id('equipRows');if(!cont)return;
+  var html='';
+  equipRows.forEach(function(r){
+    var opts=EQUIP_OPTIONS.map(function(o){return '<option value="'+o+'"'+(o===r.type?' selected':'')+'>'+o+'</option>';}).join('');
+    html+='<div class="equip-row">'
+      +'<select onchange="updateEquip(\''+r.id+'\',\'type\',this.value)">'+opts+'</select>'
+      +'<input type="number" min="1" value="'+r.count+'" style="max-width:80px" onchange="updateEquip(\''+r.id+'\',\'count\',this.value)" placeholder="수량">'
+      +'<span style="font-size:11px;color:var(--text-sub)">대</span>'
+      +'<button class="btn btn-sm btn-outline" onclick="removeEquipRow(\''+r.id+'\')">X</button>'
+      +'</div>';
+  });
+  cont.innerHTML=html;
+}
+function updateEquip(id,field,val){
+  var r=equipRows.find(function(x){return x.id===id;});if(!r)return;
+  if(field==='type')r.type=val;else r.count=parseInt(val)||1;
+  renderEquipRows();
+}
+
+function calcCumulativeLoss(){
+  var oltConn=1.0;
+  var masterAvg=masterRNRows.length>0?masterRNRows.reduce(function(s,r){return s+(SPLITTER_LOSS[r.ratio]||0);},0)/masterRNRows.length:0;
+  var slaveAvg=slaveRNRows.length>0?slaveRNRows.reduce(function(s,r){return s+(SPLITTER_LOSS[r.ratio]||0);},0)/slaveRNRows.length:0;
+  var total=oltConn+masterAvg+slaveAvg;
+  var panel=$id('cumLossPanel'),valEl=$id('cumLossValue'),statusEl=$id('cumLossStatus'),breakEl=$id('cumLossBreakdown');
+  if(!panel||!valEl)return total;
+  valEl.textContent=total.toFixed(1);
+  if(breakEl)breakEl.textContent='OLT커넥터 '+oltConn.toFixed(1)+'dB + Master RN평균 '+masterAvg.toFixed(1)+'dB + Slave RN평균 '+slaveAvg.toFixed(1)+'dB';
+  panel.classList.remove('ok','danger');valEl.classList.remove('ok','danger');
+  if(total>settings.maxLoss){
+    panel.classList.add('danger');valEl.classList.add('danger');
+    if(statusEl)statusEl.innerHTML='<span class="badge badge-error">허용기준('+settings.maxLoss+'dB) 초과</span>';
+  }else if(total>settings.warnLoss){
+    panel.classList.add('danger');valEl.classList.add('danger');
+    if(statusEl)statusEl.innerHTML='<span class="badge badge-warning">경고기준('+settings.warnLoss+'dB) 초과</span>';
+  }else{
+    panel.classList.add('ok');valEl.classList.add('ok');
+    if(statusEl)statusEl.innerHTML='<span class="badge badge-success">정상 범위</span>';
+  }
+  return total;
+}
+
+function resetForm(){
+  ['buildingCode','buildingName','dongCount','unitCount','floorCount','subRate'].forEach(function(id){var e=$id(id);if(e)e.value='';});
+  var h=$id('bcodeHint');if(h)h.textContent='';
+  var c=$id('bcodeCounter');if(c)c.textContent='0/15';
+  var bc=$id('buildingCode');if(bc)bc.classList.remove('fc-ok','fc-error','fc-warn');
+}
+function saveAndDesign(){showPage('design');setTimeout(startDesign,300);}
+
+function getFormData(){
+  return{
+    bcode:$val('buildingCode'),name:$val('buildingName')||'미입력 사업',
+    ptype:$val('projectType')||'신축',region:$val('region')||'수남',
+    media:$val('mediaType')||'FTTH',btype:$val('buildingType')||'아파트',
+    joint:$val('jointType')||'3사 공동구축',dong:$int('dongCount')||5,
+    units:$int('unitCount')||500,floors:$int('floorCount')||20,
+    subRate:$int('subRate')||80,oltLoc:$val('oltLocation')||'MDF실',
+    contractor:$val('contractor')||'-',
+    masterRows:masterRNRows.slice(),slaveRows:slaveRNRows.slice(),equipRows:equipRows.slice()
+  };
+}
+
+function startDesign(){
+  var dong=$int('dongCount'),units=$int('unitCount'),floors=$int('floorCount');
+  if(!dong||dong<=0){alert('동수를 올바르게 입력해주세요.');return;}
+  if(!units||units<=0){alert('세대수를 올바르게 입력해주세요.');return;}
+  if(!floors||floors<=0){alert('층수를 올바르게 입력해주세요.');return;}
+  $dis('startDesignBtn',true);
+  $id('designResults').style.display='none';
+  $id('validationSection').style.display='none';
+  $id('pdfBtn').style.display='none';
+  var steps=document.querySelectorAll('.step-item');
+  steps.forEach(function(s){s.classList.remove('active','done');});
+  var pt=$val('projectType')||'신축';
+  var rule=PROJECT_RULES[pt]||PROJECT_RULES['신축'];
+  rule.stepLabels.forEach(function(lbl,i){$text('dstep'+i+'-lbl',lbl);});
+  var step=0;
+  function runStep(){
+    if(step>0)steps[step-1].classList.replace('active','done');
+    if(step<steps.length){
+      steps[step].classList.add('active');
+      $id('designProgress').style.width=((step+1)/steps.length*100)+'%';
+      $text('designStatusText',rule.stepLabels[step]+' 처리 중...');
+      step++;setTimeout(runStep,650);
+    }else{
+      $id('designProgress').style.width='100%';
+      $text('designStatusText','AI 설계 완료!');
+      $dis('startDesignBtn',false);
+      computeDesign();
+    }
+  }
+  runStep();
+}
+
+function computeDesign(){
+  var d=getFormData();
+  var pr=PROJECT_RULES[d.ptype]||PROJECT_RULES['신축'];
+  var br=BUILDING_RULES[d.btype]||BUILDING_RULES['아파트'];
+  var onu=Math.ceil(d.units*d.subRate/100*pr.ontRate);
+  var masterTotal=d.masterRows.reduce(function(s,r){return s+r.count;},0)||d.dong;
+  var slaveTotal=d.slaveRows.reduce(function(s,r){return s+r.count;},0)||Math.ceil(d.units/8);
+  var olt=Math.max(1,Math.ceil(masterTotal/16));
+  var fdf=Math.ceil(d.dong*2);
+  var cableLen=Math.ceil(d.floors*3.2*d.dong*br.cableMulti*pr.cableMargin);
+  var cableCost=cableLen*(settings.cableUnit||3500);
+  var equipCost=(olt*2500000)+(fdf*180000)+(masterTotal*350000)+(slaveTotal*120000);
+  var workCost=Math.ceil(d.units*25000*pr.workRatio*br.lineMulti);
+  var otherCost=Math.ceil((equipCost+workCost)*pr.otherRatio);
+  var total=equipCost+workCost+cableCost+otherCost;
+  var oltConn=1.0;
+  var masterAvg=d.masterRows.length>0?d.masterRows.reduce(function(s,r){return s+(SPLITTER_LOSS[r.ratio]||0);},0)/d.masterRows.length:13.5;
+  var slaveAvg=d.slaveRows.length>0?d.slaveRows.reduce(function(s,r){return s+(SPLITTER_LOSS[r.ratio]||0);},0)/d.slaveRows.length:10.5;
+  var totalLoss=oltConn+masterAvg+slaveAvg;
+  designData={d:d,onu:onu,olt:olt,fdf:fdf,masterTotal:masterTotal,slaveTotal:slaveTotal,total:total,equipCost:equipCost,workCost:workCost,cableCost:cableCost,otherCost:otherCost,totalLoss:totalLoss,masterAvg:masterAvg,slaveAvg:slaveAvg,oltConn:oltConn,br:br,pr:pr,cableLen:cableLen};
+  $text('res-onu',onu);$text('res-olt',olt);$text('res-fdf',fdf);$text('res-rn',masterTotal+slaveTotal);
+  var badge=$id('projectTypeBadge');
+  if(badge){badge.textContent=d.ptype;badge.style.background=pr.color+'22';badge.style.color=pr.color;}
+  runValidation(d,onu,olt,masterTotal,slaveTotal,total,totalLoss,br,pr);
+  renderRNDiagram(d,masterTotal,slaveTotal,olt);
+  renderVertDiagram(d,br);
+  renderFDFTable(d);
+  renderOpinion(d,onu,olt,total,totalLoss);
+  renderInvestment(total,equipCost,workCost,cableCost,otherCost);
+  addHistory(d,onu,olt,total);
+  renderDashboard();
+  $id('designResults').style.display='block';
+  $id('pdfBtn').style.display='inline-flex';
+}
+
+function runValidation(d,onu,olt,masterTotal,slaveTotal,total,totalLoss,br,pr){
+  var maxLoss=settings.maxLoss,warnLoss=settings.warnLoss;
+  var maxInvest=br.maxInvestPerUnit,perUnit=total/d.units;
+  var tpsInterval=Math.ceil(d.floors/Math.max(slaveTotal/d.dong,1));
+  var results=[];
+  if(onu>d.units)results.push({code:'E001',level:'error',msg:'ONT 수량('+onu+'대)이 전체 세대수('+d.units+'세대)를 초과합니다.',fix:'가입률 또는 ONT 반영률을 확인하세요.'});
+  if(tpsInterval>br.tpsInterval*2)results.push({code:'E002',level:'error',msg:'TPS 간격('+tpsInterval+'층)이 '+d.btype+' 기준('+br.tpsInterval+'층)의 2배를 초과합니다.',fix:'Slave RN 수량을 늘려주세요.'});
+  if(perUnit>maxInvest*1.5)results.push({code:'E003',level:'error',msg:'세대당 투자비('+Math.round(perUnit).toLocaleString()+'원)가 상한을 초과합니다.',fix:'장비 구성을 재검토하세요.'});
+  if(masterTotal>olt*16)results.push({code:'E004',level:'error',msg:'Master RN('+masterTotal+'개)이 OLT 포트 한계('+olt*16+'포트)를 초과합니다.',fix:'OLT 수량을 늘려주세요.'});
+  if(totalLoss>maxLoss)results.push({code:'E005',level:'error',msg:'누적 광손실('+totalLoss.toFixed(1)+'dB)이 허용 기준('+maxLoss+'dB)을 초과합니다.',fix:'분기비를 낮추거나 RN 계층을 재구성하세요.'});
+  if(pr.ontRate<1.0)results.push({code:'W001',level:'warning',msg:d.ptype+' 사업의 ONT 반영률은 '+(pr.ontRate*100).toFixed(0)+'%입니다.',fix:'실제 가입 예상 세대수를 확인하세요.'});
+  if(tpsInterval>br.tpsInterval)results.push({code:'W002',level:'warning',msg:'TPS 간격('+tpsInterval+'층)이 권장 기준('+br.tpsInterval+'층)을 초과합니다.',fix:'Slave RN 추가 설치를 검토하세요.'});
+  if(perUnit>maxInvest)results.push({code:'W003',level:'warning',msg:'세대당 투자비('+Math.round(perUnit).toLocaleString()+'원)가 '+d.btype+' 권장 상한('+maxInvest.toLocaleString()+'원)을 초과합니다.',fix:'투자비 구성을 재검토하세요.'});
+  if(totalLoss>warnLoss)results.push({code:'W004',level:'warning',msg:'누적 광손실('+totalLoss.toFixed(1)+'dB)이 경고 기준('+warnLoss+'dB)을 초과합니다.',fix:'분기비 조합을 재검토하세요.'});
+  if(d.units>1000)results.push({code:'W005',level:'warning',msg:'대규모 단지('+d.units+'세대)입니다. 단계별 시공을 권장합니다.',fix:'공정 계획을 수립하세요.'});
+  if(slaveTotal>50)results.push({code:'W006',level:'warning',msg:'Slave RN 수량('+slaveTotal+'개)이 많습니다.',fix:'Master RN 분기비 상향을 검토하세요.'});
+  if(perUnit>=maxInvest*0.7&&perUnit<=maxInvest)results.push({code:'I001',level:'info',msg:'세대당 투자비('+Math.round(perUnit).toLocaleString()+'원)가 적정 범위 내에 있습니다.',fix:''});
+  if(d.joint!=='단독')results.push({code:'I002',level:'info',msg:d.joint+' 방식으로 공동구축 비용 절감이 가능합니다.',fix:''});
+  var section=$id('validationSection'),container=$id('validationResults');
+  if(!section||!container)return;
+  if(results.length===0){container.innerHTML='<div class="alert alert-success">모든 유효성 검증을 통과했습니다.</div>';}
+  else{
+    var errors=results.filter(function(r){return r.level==='error';}),warnings=results.filter(function(r){return r.level==='warning';}),infos=results.filter(function(r){return r.level==='info';});
+    var html='<div style="display:flex;gap:8px;margin-bottom:10px"><span class="badge badge-error">오류 '+errors.length+'건</span><span class="badge badge-warning">경고 '+warnings.length+'건</span><span class="badge badge-info">참고 '+infos.length+'건</span></div>';
+    results.forEach(function(r){
+      var icon=r.level==='error'?'[오류]':r.level==='warning'?'[경고]':'[참고]';
+      html+='<div class="validation-card '+r.level+'"><div class="v-code">'+r.code+'</div><div class="v-msg">'+icon+' '+r.msg+'</div>'+(r.fix?'<div class="v-fix">'+r.fix+'</div>':'')+'</div>';
+    });
+    if(errors.length>0)html+='<div class="alert alert-error" style="margin-top:7px">오류가 있는 경우 PDF 출력 시 경고 문구가 포함됩니다.</div>';
+    container.innerHTML=html;
+  }
+  section.style.display='block';
+}
+
+function renderRNDiagram(d,masterTotal,slaveTotal,olt){
+  var el=$id('rnDiagramContent');if(!el)return;
+  var rc=d.region.substring(0,2);
+  var html='<div style="font-weight:700;color:var(--navy);margin-bottom:9px;font-size:12px">OLT - Master RN - Slave RN - ONT 계층 구성도 <span class="badge badge-navy">'+d.joint+'</span> <span class="badge badge-info">'+d.media+'</span></div>';
+  html+='<div class="rn-level"><div class="rn-box olt">OLT x '+olt+'</div><div class="rn-arrow">-&gt;</div><div class="rn-info">'+d.oltLoc+' 설치 · '+d.media+'</div></div>';
+  var showM=Math.min(masterTotal,3);
+  for(var i=1;i<=showM;i++){
+    var ratio=d.masterRows[i-1]?d.masterRows[i-1].ratio:'1:16';
+    var rnid='JWDJ-'+rc+'-M'+String(i).padStart(2,'0');
+    var loss=(SPLITTER_LOSS[ratio]||13.5).toFixed(1);
+    html+='<div class="rn-level" style="margin-left:34px"><div class="rn-box master">Master RN '+i+' ('+rnid+')</div><div class="rn-arrow">-&gt;</div><div class="rn-info">'+ratio+' 랙형 · 손실 '+loss+'dB</div></div>';
+    var subPerM=Math.ceil(slaveTotal/masterTotal);
+    for(var j=1;j<=Math.min(subPerM,2);j++){
+      var si=(i-1)*subPerM+j;
+      var sr=d.slaveRows[si-1]?d.slaveRows[si-1].ratio:'1:8';
+      var srnid='JWDJ-'+rc+'-S'+String(si).padStart(2,'0');
+      var sl=(SPLITTER_LOSS[sr]||10.5).toFixed(1);
+      html+='<div class="rn-level" style="margin-left:68px"><div class="rn-box slave">Slave RN '+si+' ('+srnid+')</div><div class="rn-arrow">-&gt;</div><div class="rn-info">'+sr+' 옥외형 · 손실 '+sl+'dB</div></div>';
+    }
+  }
+  if(masterTotal>3)html+='<div style="color:var(--text-sub);font-size:11px;margin-left:34px">... 외 '+(masterTotal-3)+'개 동 생략</div>';
+  html+='<div class="rn-level" style="margin-left:102px"><div class="rn-box ont">ONT (세대)</div><div class="rn-info">각 세대 설치</div></div>';
+  el.innerHTML=html;
+}
+
+function renderVertDiagram(d,br){
+  var el=$id('vertDiagramContent');if(!el)return;
+  var upd=Math.ceil(d.units/d.dong);
+  var upf=Math.max(1,Math.ceil(upd/d.floors));
+  var tpsI=br?br.tpsInterval:4;
+  var html='<div style="font-size:11px;color:var(--text-sub);margin-bottom:7px">TPS 간격 기준: '+tpsI+'층 · 동당 세대수: '+upd+'세대 · 층당 세대수: '+upf+'세대</div>';
+  html+='<table class="vert-table"><thead><tr><th>동</th><th>층</th><th>세대수/층</th><th>8분기 수량</th><th>MDU 수량</th><th>케이블 누적(m)</th><th>TPS 여부</th></tr></thead><tbody>';
+  for(var dong=1;dong<=Math.min(d.dong,3);dong++){
+    for(var fl=1;fl<=Math.min(d.floors,6);fl++){
+      var b8=Math.ceil(upf/8),mdu=Math.ceil(upf/4),ca=(fl*3.2+10).toFixed(1);
+      var isTPS=(fl%tpsI===0||fl===1)?'O TPS':'';
+      html+='<tr><td>'+dong+'동</td><td>'+fl+'층</td><td>'+upf+'</td><td>'+b8+'</td><td>'+mdu+'</td><td>'+ca+'</td><td style="color:var(--success);font-weight:600">'+isTPS+'</td></tr>';
+    }
+    if(d.floors>6)html+='<tr><td colspan="7" style="text-align:center;color:var(--text-sub);font-size:11px">... '+(d.floors-6)+'개 층 생략</td></tr>';
+  }
+  if(d.dong>3)html+='<tr><td colspan="7" style="text-align:center;color:var(--text-sub);font-size:11px">... '+(d.dong-3)+'개 동 생략</td></tr>';
+  html+='</tbody></table>';
+  el.innerHTML=html;
+}
+
+function renderFDFTable(d){
+  var el=$id('fdfTableContent');if(!el)return;
+  var showKT=d.joint.indexOf('2사')>=0||d.joint.indexOf('3사')>=0||d.joint.indexOf('4사')>=0;
+  var showLGU=d.joint.indexOf('3사')>=0||d.joint.indexOf('4사')>=0;
+  var html='<table class="fdf-table"><thead><tr><th>동</th><th>포트</th><th class="port-skt">SKT (주)</th><th class="port-skt">SKT (예비)</th>'+(showKT?'<th class="port-kt">KT (주)</th><th class="port-kt">KT (예비)</th>':'')+(showLGU?'<th class="port-lgu">LGU+ (주)</th><th class="port-lgu">LGU+ (예비)</th>':'')+'</tr></thead><tbody>';
+  for(var dong=1;dong<=Math.min(d.dong,5);dong++){
+    for(var port=1;port<=2;port++){
+      html+='<tr><td>'+dong+'동</td><td>'+port+'</td><td class="port-skt">SKT-'+dong+'-'+port+'A</td><td class="port-skt">SKT-'+dong+'-'+port+'B</td>'+(showKT?'<td class="port-kt">KT-'+dong+'-'+port+'A</td><td class="port-kt">KT-'+dong+'-'+port+'B</td>':'')+(showLGU?'<td class="port-lgu">LGU-'+dong+'-'+port+'A</td><td class="port-lgu">LGU-'+dong+'-'+port+'B</td>':'')+'</tr>';
+    }
+  }
+  if(d.dong>5)html+='<tr><td colspan="8" style="text-align:center;color:var(--text-sub);font-size:11px">... '+(d.dong-5)+'개 동 생략</td></tr>';
+  html+='</tbody></table>';
+  el.innerHTML=html;
+}
+
+function renderOpinion(d,onu,olt,total,totalLoss){
+  var el=$id('designOpinion');if(!el)return;
+  var perUnit=Math.round(total/d.units);
+  var lossOk=totalLoss<=settings.maxLoss;
+  el.innerHTML='<div class="alert alert-success">AI 설계 완료 · '+d.ptype+' · '+d.btype+' · '+d.units+'세대 / '+d.dong+'동</div>'
+    +'<div class="alert alert-info">세대당 투자비: <strong>'+perUnit.toLocaleString()+'원</strong> · OLT '+olt+'대 · ONT '+onu+'대</div>'
+    +'<div class="alert '+(lossOk?'alert-success':'alert-error')+'">누적 광손실: <strong>'+totalLoss.toFixed(1)+' dB</strong> (허용기준 '+settings.maxLoss+'dB) '+(lossOk?'정상':'초과')+'</div>'
+    +'<div class="alert alert-warning">실제 현장 조건에 따라 수량이 변동될 수 있습니다. 현장 확인 후 최종 확정하세요.</div>';
+}
+
+function renderInvestment(total,equipCost,workCost,cableCost,otherCost){
+  $hide('noInvestData');$show('investContent');
+  var labels=['장비비','공사비','케이블비','기타'],values=[equipCost,workCost,cableCost,otherCost],colors=['#0d1b3e','#e8002d','#1890ff','#f5a623'];
+  if(charts.investDonut)charts.investDonut.destroy();
+  charts.investDonut=new Chart($id('investDonut'),{type:'doughnut',data:{labels:labels,datasets:[{data:values,backgroundColor:colors,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}});
+  if(charts.investBar)charts.investBar.destroy();
+  charts.investBar=new Chart($id('investBar'),{type:'bar',data:{labels:labels,datasets:[{label:'투자비(원)',data:values,backgroundColor:colors,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return (v/10000).toFixed(0)+'만';}}}}}});
+  var tbl=$id('investDetailTable');
+  if(tbl)tbl.innerHTML='<thead><tr><th>항목</th><th>금액(원)</th><th>비율</th></tr></thead><tbody>'+labels.map(function(l,i){return '<tr><td>'+l+'</td><td>'+values[i].toLocaleString()+'</td><td>'+(values[i]/total*100).toFixed(1)+'%</td></tr>';}).join('')+'<tr style="font-weight:700;background:var(--gray-bg)"><td>합계</td><td>'+total.toLocaleString()+'</td><td>100%</td></tr></tbody>';
+}
+
+function renderLossDashboard(){
+  if(!designData){$show('noLossData');$hide('lossContent');return;}
+  $hide('noLossData');$show('lossContent');
+  var totalLoss=designData.totalLoss,masterAvg=designData.masterAvg,slaveAvg=designData.slaveAvg,oltConn=designData.oltConn,d=designData.d;
+  var maxLoss=settings.maxLoss,warnLoss=settings.warnLoss;
+  var bannerItems=[
+    {label:'OLT 커넥터 손실',val:oltConn.toFixed(1),unit:'dB',cls:oltConn<=2?'ok':'warn'},
+    {label:'Master RN 평균',val:masterAvg.toFixed(1),unit:'dB',cls:masterAvg<=14?'ok':'warn'},
+    {label:'Slave RN 평균',val:slaveAvg.toFixed(1),unit:'dB',cls:slaveAvg<=11?'ok':'warn'},
+    {label:'총 누적 손실',val:totalLoss.toFixed(1),unit:'dB',cls:totalLoss<=warnLoss?'ok':totalLoss<=maxLoss?'warn':'danger'}
+  ];
+  $html('lossBanner',bannerItems.map(function(b){return '<div class="loss-banner-item '+b.cls+'"><div class="lb-label">'+b.label+'</div><div class="lb-value">'+b.val+'</div><div class="lb-unit">'+b.unit+'</div></div>';}).join(''));
+
+  var wfLabels=['OLT 커넥터','Master RN','Slave RN','총 누적'];
+  var wfData=[oltConn,masterAvg,slaveAvg,totalLoss];
+  var wfColors=wfData.map(function(v,i){return i===3?(v>maxLoss?'#e8002d':v>warnLoss?'#f5a623':'#00b96b'):'#1890ff';});
+  if(charts.waterfall)charts.waterfall.destroy();
+  charts.waterfall=new Chart($id('waterfallChart'),{type:'bar',data:{labels:wfLabels,datasets:[{label:'손실(dB)',data:wfData,backgroundColor:wfColors,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'손실 (dB)'},suggestedMax:maxLoss+5}}}});
+
+  var pct=Math.min(totalLoss/maxLoss,1.5);
+  var gaugeColor=totalLoss>maxLoss?'#e8002d':totalLoss>warnLoss?'#f5a623':'#00b96b';
+  if(charts.gauge)charts.gauge.destroy();
+  var gaugePlugin={id:'gaugeText',afterDraw:function(chart){
+    var ctx=chart.ctx,ca=chart.chartArea,cx=ca.left+ca.width/2,cy=ca.top+ca.height*0.72;
+    ctx.save();ctx.font='bold 18px Malgun Gothic';ctx.fillStyle=gaugeColor;ctx.textAlign='center';
+    ctx.fillText(totalLoss.toFixed(1)+' dB',cx,cy);
+    ctx.font='11px Malgun Gothic';ctx.fillStyle='#5a6480';
+    ctx.fillText('허용 '+maxLoss+'dB',cx,ca.top+ca.height*0.88);ctx.restore();
+  }};
+  charts.gauge=new Chart($id('gaugeChart'),{type:'doughnut',data:{datasets:[{data:[pct,Math.max(0,1.5-pct)],backgroundColor:[gaugeColor,'#f0f0f0'],borderWidth:0,circumference:180,rotation:270}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{enabled:false}}},plugins:[gaugePlugin]});
+
+  var allRNs=[];
+  (d.masterRows||[]).forEach(function(r){allRNs.push({name:'Master('+r.ratio+')',loss:SPLITTER_LOSS[r.ratio]||0,type:'master'});});
+  (d.slaveRows||[]).forEach(function(r){allRNs.push({name:'Slave('+r.ratio+')',loss:SPLITTER_LOSS[r.ratio]||0,type:'slave'});});
+  var hmCols=Math.max(Math.min(allRNs.length,6),2);
+  var hmHtml='<div class="heatmap-grid" style="grid-template-columns:repeat('+hmCols+',1fr)">';
+  allRNs.forEach(function(rn){
+    var cls=rn.loss<=8?'hm-low':rn.loss<=12?'hm-mid':rn.loss<=16?'hm-high':'hm-danger';
+    hmHtml+='<div class="heatmap-cell '+cls+'">'+rn.name+'<br>'+rn.loss.toFixed(1)+'dB</div>';
+  });
+  if(allRNs.length===0)hmHtml+='<div class="heatmap-cell hm-low" style="grid-column:1/-1;text-align:center">RN 데이터 없음</div>';
+  hmHtml+='</div><div style="display:flex;gap:6px;margin-top:7px;font-size:10px;flex-wrap:wrap"><span class="heatmap-cell hm-low" style="padding:2px 7px">낮음 8dB이하</span><span class="heatmap-cell hm-mid" style="padding:2px 7px">보통 12dB이하</span><span class="heatmap-cell hm-high" style="padding:2px 7px">높음 16dB이하</span><span class="heatmap-cell hm-danger" style="padding:2px 7px">위험 16dB초과</span></div>';
+  $html('lossHeatmap',hmHtml);
+
+  var compLabels=Object.keys(SPLITTER_LOSS),compData=Object.values(SPLITTER_LOSS);
+  var compColors=compData.map(function(v){return v<=8?'#00b96b':v<=12?'#f5a623':'#e8002d';});
+  if(charts.lossComp)charts.lossComp.destroy();
+  charts.lossComp=new Chart($id('lossCompBar'),{type:'bar',data:{labels:compLabels,datasets:[{label:'스플리터 손실(dB)',data:compData,backgroundColor:compColors,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'손실 (dB)'}}}}});
+
+  var dtHtml='<thead><tr><th>RN 종류</th><th>분기비</th><th>스플리터 손실</th><th>케이블 손실</th><th>커넥터 손실</th><th>단독 손실</th><th>누적 손실</th><th>상태</th></tr></thead><tbody>';
+  allRNs.forEach(function(rn){
+    var cable=0.3,conn=0.5,alone=rn.loss+cable+conn;
+    var cum=oltConn+(rn.type==='master'?rn.loss:masterAvg+rn.loss);
+    var st=cum>maxLoss?'<span class="badge badge-error">초과</span>':cum>warnLoss?'<span class="badge badge-warning">경고</span>':'<span class="badge badge-success">정상</span>';
+    var ratio=rn.name.match(/\((.+)\)/);ratio=ratio?ratio[1]:'-';
+    dtHtml+='<tr><td>'+(rn.type==='master'?'Master RN':'Slave RN')+'</td><td>'+ratio+'</td><td>'+rn.loss.toFixed(1)+' dB</td><td>'+cable.toFixed(1)+' dB</td><td>'+conn.toFixed(1)+' dB</td><td>'+alone.toFixed(1)+' dB</td><td>'+cum.toFixed(1)+' dB</td><td>'+st+'</td></tr>';
+  });
+  if(allRNs.length===0)dtHtml+='<tr><td colspan="8" style="text-align:center;color:var(--text-sub)">RN 데이터 없음</td></tr>';
+  dtHtml+='</tbody>';
+  $html('lossDetailTable',dtHtml);
+}
+
+function addHistory(d,onu,olt,total){
+  historyList.unshift({date:new Date().toLocaleDateString('ko-KR'),name:d.name,ptype:d.ptype,region:d.region,dong:d.dong,units:d.units,total:total,status:'완료'});
+  renderHistory();
+}
+function renderHistory(){
+  var tbody=$id('historyBody');if(!tbody)return;
+  if(!historyList.length){tbody.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--text-sub);padding:18px">설계 이력이 없습니다.</td></tr>';return;}
+  tbody.innerHTML=historyList.map(function(h,i){return '<tr><td>'+(i+1)+'</td><td>'+h.date+'</td><td>'+h.name+'</td><td><span class="badge badge-navy">'+h.ptype+'</span></td><td>'+h.region+'</td><td>'+h.dong+'동</td><td>'+h.units+'세대</td><td>'+(h.total/10000).toFixed(0)+'만원</td><td><span class="badge badge-success">'+h.status+'</span></td></tr>';}).join('');
+}
+
+function renderDashboard(){
+  var total=historyList.length,totalUnits=historyList.reduce(function(s,h){return s+h.units;},0),totalInvest=historyList.reduce(function(s,h){return s+h.total;},0);
+  $html('st-total',total+'<span class="unit">건</span>');
+  $html('st-units',totalUnits.toLocaleString()+'<span class="unit">세대</span>');
+  $html('st-invest',(totalInvest/1000000).toFixed(1)+'<span class="unit">백만</span>');
+  if(total>0){$text('st-total-sub','이번 달 '+total+'건');$text('st-units-sub','평균 '+Math.round(totalUnits/total)+'세대/건');$text('st-invest-sub','세대당 평균 '+Math.round(totalInvest/totalUnits).toLocaleString()+'원');}
+  if(charts.dashDonut)charts.dashDonut.destroy();
+  charts.dashDonut=new Chart($id('dashDonut'),{type:'doughnut',data:{labels:['장비비','공사비','케이블비','기타'],datasets:[{data:[45,30,15,10],backgroundColor:['#0d1b3e','#e8002d','#1890ff','#f5a623'],borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}});
+  if(charts.dashBar)charts.dashBar.destroy();
+  charts.dashBar=new Chart($id('dashBar'),{type:'bar',data:{labels:['1월','2월','3월','4월','5월','6월'],datasets:[{label:'설계 건수',data:[2,3,1,4,2,total],backgroundColor:'#0d1b3e',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  var dashBody=$id('dashHistBody');if(!dashBody)return;
+  if(!historyList.length){dashBody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--text-sub);padding:18px">설계 이력이 없습니다.</td></tr>';return;}
+  dashBody.innerHTML=historyList.slice(0,5).map(function(h){return '<tr><td>'+h.date+'</td><td>'+h.name+'</td><td><span class="badge badge-navy">'+h.ptype+'</span></td><td>'+h.region+'</td><td>'+h.units+'세대</td><td>'+(h.total/10000).toFixed(0)+'만원</td><td><span class="badge badge-success">'+h.status+'</span></td></tr>';}).join('');
+}
+
+function validateLossSettings(){
+  var maxLoss=Math.abs(parseInt($val('cfg-maxLoss'))||24);
+  var warnLoss=Math.abs(parseInt($val('cfg-warnLoss'))||24);
+  var marginMin=parseInt($val('cfg-marginMin'))||3;
+  var margin=maxLoss-warnLoss;
+  var validEl=$id('lossSettingValidation'),marginEl=$id('lossMarginDisplay');
+  if(!validEl||!marginEl)return;
+  var vHtml='';
+  if(warnLoss>=maxLoss)vHtml='<div class="alert alert-error">경고 기준('+warnLoss+'dB)이 최대 허용값('+maxLoss+'dB)보다 크거나 같습니다. 경고 기준은 최대 허용값보다 작아야 합니다.</div>';
+  else if(margin<marginMin)vHtml='<div class="alert alert-warning">마진('+margin+'dB)이 최소 권장값('+marginMin+'dB)보다 작습니다. 마진을 늘리는 것을 권장합니다.</div>';
+  else vHtml='<div class="alert alert-success">광손실 설정이 유효합니다. (마진: '+margin+'dB)</div>';
+  validEl.innerHTML=vHtml;
+  var mCls=margin<=0?'danger':margin<marginMin?'warn':'ok';
+  marginEl.innerHTML='<div class="margin-display '+mCls+'"><div><div style="font-size:11px;color:var(--text-sub)">경고 - 허용 마진</div><div class="margin-val">'+margin+' dB</div></div><div style="font-size:12px;color:var(--text-sub)">경고기준 '+warnLoss+'dB - 허용기준 '+maxLoss+'dB<br>최소 권장 마진: '+marginMin+'dB</div></div>';
+}
+function saveSettings(){
+  settings.maxLoss=Math.abs(parseInt($val('cfg-maxLoss'))||24);
+  settings.warnLoss=Math.abs(parseInt($val('cfg-warnLoss'))||24);
+  settings.marginMin=parseInt($val('cfg-marginMin'))||3;
+  settings.maxInvest=parseInt($val('cfg-maxInvest'))||150000;
+  settings.cableUnit=parseInt($val('cfg-cableUnit'))||3500;
+  alert('설정이 저장되었습니다.');
+  calcCumulativeLoss();
+}
+
+function openPdfModal(){
+  if(!designData){alert('AI 설계를 먼저 실행해주세요.');return;}
+  var d=designData.d,total=designData.total,perUnit=Math.round(total/d.units);
+  var now=new Date().toLocaleDateString('ko-KR');
+  var docNo='SKB-'+now.replace(/\./g,'').replace(/ /g,'')+'-001';
+  var hasError=document.querySelectorAll('.validation-card.error').length>0;
+  var pages=[
+    {title:'표지',content:'<div style="text-align:center;padding:16px"><div style="font-size:20px;font-weight:900;color:#0d1b3e;margin-bottom:6px">광랜 부대공사 설계문서</div><div style="font-size:14px;color:#e8002d;margin-bottom:14px">'+d.name+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:left;font-size:12px"><div>세대수: <strong>'+d.units+'세대</strong></div><div>동수: <strong>'+d.dong+'동</strong></div><div>사업유형: <strong>'+d.ptype+'</strong></div><div>건물유형: <strong>'+d.btype+'</strong></div><div>공동구축: <strong>'+d.joint+'</strong></div><div>지역: <strong>'+d.region+'</strong></div><div>총 투자비: <strong>'+(total/10000).toFixed(0)+'만원</strong></div><div>문서번호: <strong>'+docNo+'</strong></div></div>'+(hasError?'<div style="margin-top:10px;padding:7px;background:#fff0f3;border-radius:6px;color:#cc0022;font-size:11px">유효성 검증 오류가 있습니다. 확인 후 최종 확정하세요.</div>':'')+'</div>'},
+    {title:'공사개요서',content:'<div style="font-size:12px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><div>사업명: '+d.name+'</div><div>지역: '+d.region+'</div><div>건물유형: '+d.btype+'</div><div>진입매체: '+d.media+'</div><div>동수: '+d.dong+'동</div><div>세대수: '+d.units+'세대</div><div>층수: '+d.floors+'층</div><div>가입률: '+d.subRate+'%</div><div>시공사: '+d.contractor+'</div><div>MDF실: '+d.oltLoc+'</div></div><div style="margin-top:9px;font-weight:700">장비 수량 요약</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px"><div style="background:#f4f6fb;padding:7px;border-radius:6px;text-align:center"><div style="font-size:10px;color:#5a6480">ONT</div><div style="font-size:16px;font-weight:800">'+designData.onu+'</div></div><div style="background:#f4f6fb;padding:7px;border-radius:6px;text-align:center"><div style="font-size:10px;color:#5a6480">OLT</div><div style="font-size:16px;font-weight:800">'+designData.olt+'</div></div><div style="background:#f4f6fb;padding:7px;border-radius:6px;text-align:center"><div style="font-size:10px;color:#5a6480">FDF</div><div style="font-size:16px;font-weight:800">'+designData.fdf+'</div></div><div style="background:#f4f6fb;padding:7px;border-radius:6px;text-align:center"><div style="font-size:10px;color:#5a6480">총 RN</div><div style="font-size:16px;font-weight:800">'+(designData.masterTotal+designData.slaveTotal)+'</div></div></div></div>'},
+    {title:'장비배치도',content:'<div style="font-size:12px"><div style="font-weight:700;margin-bottom:7px">OLT - Master RN - Slave RN - ONT 계층 구성</div><div style="background:#f4f6fb;padding:10px;border-radius:6px">OLT('+designData.olt+'대) - Master RN('+designData.masterTotal+'개) - Slave RN('+designData.slaveTotal+'개) - ONT('+designData.onu+'대)</div><div style="margin-top:7px;font-weight:700">광손실 기준</div><div style="font-size:11px;margin-top:3px">누적 광손실: '+designData.totalLoss.toFixed(1)+'dB / 허용기준: '+settings.maxLoss+'dB</div></div>'},
+    {title:'동수직계',content:'<div style="font-size:11px">동별 층별 케이블 구성 및 TPS 위치 정보 (총 '+d.dong+'동 / '+d.floors+'층)</div>'},
+    {title:'FDF 선번장',content:'<div style="font-size:11px">통신사별 포트 배정표 ('+d.joint+') · 총 '+d.dong+'동 x 2포트 = '+d.dong*2+'포트</div>'},
+    {title:'투자비 산출서',content:'<div style="font-size:12px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><div>장비비: '+designData.equipCost.toLocaleString()+'원</div><div>공사비: '+designData.workCost.toLocaleString()+'원</div><div>케이블비: '+designData.cableCost.toLocaleString()+'원</div><div>기타: '+designData.otherCost.toLocaleString()+'원</div></div><div style="font-weight:700;margin-top:7px">총 투자비: '+total.toLocaleString()+'원 (세대당 '+perUnit.toLocaleString()+'원)</div><div style="margin-top:9px;display:flex;gap:18px;font-size:11px;color:#5a6480"><span>담당: ___________</span><span>검토: ___________</span><span>승인: ___________</span></div></div>'}
+  ];
+  $html('pdfPreviewContent',pages.map(function(p,i){return '<div class="pdf-preview-page"><div class="pdf-page-title">페이지 '+(i+1)+': '+p.title+'</div>'+p.content+'</div>';}).join(''));
+  $id('pdfModal').classList.add('show');
+}
+function closePdfModal(){$id('pdfModal').classList.remove('show');}
+function downloadPDF(){
+  var printWin=window.open('','_blank');
+  if(!printWin){alert('팝업이 차단되었습니다. 팝업 허용 후 다시 시도해주세요.');return;}
+  var content=$id('pdfPreviewContent').innerHTML;
+  printWin.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>광랜 설계문서</title><style>body{font-family:Malgun Gothic,sans-serif;padding:20px;color:#1a2340}.pdf-preview-page{border:1px solid #dde3ef;border-radius:6px;padding:16px;margin-bottom:12px;page-break-inside:avoid}.pdf-page-title{font-size:13px;font-weight:700;color:#0d1b3e;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #dde3ef}@media print{.pdf-preview-page{page-break-after:always}}</style></head><body>'+content+'<script>window.onload=function(){window.print();window.close();};<\/script></body></html>');
+  printWin.document.close();
+}
+
+try{
+  addMasterRNRow('1:16',1);
+  addSlaveRNRow('1:8',1);
+  addEquipRow('ONU',1);
+  renderDashboard();
+  validateLossSettings();
+}catch(e){console.warn('Init error:',e);}
+</script>
+</body>
+</html>
